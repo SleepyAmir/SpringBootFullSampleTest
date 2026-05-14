@@ -168,7 +168,7 @@ public class DataInitializer implements CommandLineRunner {
             log.info("   │ 📧 Email: {}", adminProfile.email());
             log.info("   │ 🔑 Username: {}", adminProfile.username());
             log.info("   │ ✅ Email Verified: {}", adminProfile.emailVerified());
-            log.info("   │ 🔓 Account Locked: {}", !adminProfile.accountNonLocked());
+            log.info("   │ 🔓 account Locked: {}", !adminProfile.accountNonLocked());
             log.info("   │ 📅 Created: {}", adminProfile.createdAt());
             log.info("   ├─────────────────────────────────────────");
             log.info("   │ 👥 Roles: {}", adminProfile.roles().size());

@@ -26,7 +26,7 @@ public class AuditLog extends BaseEntity {
     @Column(nullable = false, length = 100)
     private String action;
 
-    // نوع Entity تغییر یافته (مثلاً: User, Account, Loan)
+    // نوع Entity تغییر یافته (مثلاً: User, account, Loan)
     @Column(name = "entity_type", length = 50)
     private String entityType;
 

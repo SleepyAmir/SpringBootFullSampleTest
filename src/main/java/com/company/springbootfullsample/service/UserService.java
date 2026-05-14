@@ -244,7 +244,7 @@ public class UserService extends BaseEntityService<User, Long, UserResponseDto> 
         return userMapper.toResponseDto(savedUser);
     }
 
-    // ========== Account Status Management ==========
+    // ========== account Status Management ==========
 
     @Transactional
     public UserResponseDto enableUser(@NonNull Long userId) {
