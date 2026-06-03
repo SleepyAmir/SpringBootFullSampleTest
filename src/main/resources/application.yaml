@@ -10,79 +10,34 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
-  # ==================== DATABASE ====================
-#  datasource:
-#    url: jdbc:h2:mem:testdb;DB_CLOSE_ON_EXIT=FALSE;DB_CLOSE_DELAY=-1;MODE=MySQL;INIT=RUNSCRIPT FROM 'classpath:init.sql'
-#    driver-class-name: org.h2.Driver
-#    username: sa
-#    password:
-#    hikari:
-#      maximum-pool-size: 10
-#      minimum-idle: 5
-#      idle-timeout: 300000
-#      connection-timeout: 20000
-#      pool-name: HikariPool
-#      validation-timeout: 5000
-#      leak-detection-threshold: 60000
-
-#  h2:
-#    console:
-#      enabled: true
-#      path: /h2-console
-#      settings:
-#        web-allow-others: true
-
-#   ==================== JPA ====================
-#  jpa:
-#    database: H2
-#    hibernate:
-#      ddl-auto: create-drop
-#    show-sql: false
-#    properties:
-#      hibernate:
-#        format_sql: true
-#        use_sql_comments: true
-#        jdbc:
-#          batch_size: 20
-#          batch_versioned_data: true
-#        order_inserts: true
-#        order_updates: true
-#        hbm2ddl:
-#          extra_physical_table_types: VIEW
-#        schema_update:
-#          unique_constraint_strategy: RECREATE_QUIETLY
-#    open-in-view: false  # مهم برای performance
-
-  # ==================== DATABASE (MYSQL) ====================
-  sql:
-    init:
-      mode: always
-      schema-locations: classpath:/init.sql
-      continue-on-error: false
-
+  # ==================== DATABASE (H2) ====================
   datasource:
-    url: jdbc:mysql://localhost:3306/springboot_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    username: root
-    password: root123
+    url: jdbc:h2:mem:testdb;DB_CLOSE_ON_EXIT=FALSE;DB_CLOSE_DELAY=-1;MODE=MySQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
     hikari:
       maximum-pool-size: 10
       minimum-idle: 5
       idle-timeout: 300000
       connection-timeout: 20000
       pool-name: HikariPool
-#      validation-timeout: 5000
-#      leak-detection-threshold: 60000
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+      settings:
+        web-allow-others: true
 
   # ==================== JPA ====================
   jpa:
-    database: MYSQL
+    database: H2
     hibernate:
-      ddl-auto: create
+      ddl-auto: create-drop
     show-sql: false
     properties:
       hibernate:
-#        session_factory_name: myPersistenceUnit
         format_sql: true
         use_sql_comments: true
         jdbc:
@@ -117,7 +72,6 @@ spring:
       include-exception: false
       whitelabel:
         enabled: true
-
 
   # ==================== JACKSON ====================
   jackson:
@@ -166,7 +120,7 @@ management:
 
 # ==================== SERVER ====================
 server:
-  port: 8080
+  port: 8081
   tomcat:
     threads:
       max: 200
@@ -187,27 +141,6 @@ app:
     secret: ${JWT_SECRET:mySuperSecretKeyForJWTTokenGenerationWithHighSecurity1234567890!@#$%^&*()_+}
     expiration: 3600000
     refresh-expiration: 86400000
-
-# ==================== LOGGING ====================
-#logging:
-#  level:
-#    root: INFO
-#    com.company.springbootfullsample: DEBUG
-#    org.springframework.web: INFO
-#    org.springframework.security: INFO
-#    org.hibernate: WARN
-#    org.hibernate.SQL: DEBUG
-#    com.zaxxer.hikari: INFO
-#  pattern:
-#    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
-#    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
-#  file:
-#    name: logs/application.log
-#  logback:
-#    rollingpolicy:
-#      max-file-size: 10MB
-#      max-history: 30
-#      total-size-cap: 100MB
 
 # ==================== SPRING DOCS (OpenAPI) ====================
 springdoc:

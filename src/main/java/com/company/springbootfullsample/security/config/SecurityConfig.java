@@ -23,7 +23,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.LogoutHandler;
-import org.springframework.security.web.header.writers.XXssProtectionHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -31,10 +30,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * پیکربندی امنیت مدرن Spring Boot 4.0.5
- * شامل: JWT, XSS Protection, CSP, CORS, Session Management
- */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity(
@@ -58,10 +53,6 @@ public class SecurityConfig {
     private final CustomAccessDeniedHandler accessDeniedHandler;
     private final LogoutHandler logoutHandler;
 
-    // =========================================================================
-    // ============================ ENCRYPTION & AUTH ==========================
-    // =========================================================================
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder(12);
@@ -72,104 +63,52 @@ public class SecurityConfig {
         return config.getAuthenticationManager();
     }
 
-    // =========================================================================
-    // ============================ CORS CONFIGURATION =========================
-    // =========================================================================
-
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of(
-                "http://localhost:3000",
-                "http://localhost:4200",
-                "http://localhost:8080"
-        ));
+        configuration.setAllowedOriginPatterns(List.of("*"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList(
-                "Authorization",
-                "Content-Type",
-                "X-Requested-With",
-                "Accept",
-                "Origin",
-                "Access-Control-Request-Method",
-                "Access-Control-Request-Headers"
-        ));
+        configuration.setAllowedHeaders(List.of("*"));
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
-        source.registerCorsConfiguration("/api/**", configuration);
         return source;
     }
-
-    // =========================================================================
-    // ============================ SECURITY FILTER CHAIN =======================
-    // =========================================================================
 
     @Bean
     @Order(1)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                // ==================== DISABLE FEATURES ====================
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
 
-                // ==================== SESSION MANAGEMENT ====================
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                        .sessionFixation().changeSessionId()
                 )
 
-                // ==================== SECURITY HEADERS ====================
+                // ======== HEADERS: relaxed for local dev + Swagger + H2 ========
                 .headers(headers -> headers
-                        // Frame Options (برای H2 Console)
                         .frameOptions(HeadersConfigurer.FrameOptionsConfig::sameOrigin)
-
-                        // XSS Protection
-                        .xssProtection(xss -> xss
-                                .headerValue(XXssProtectionHeaderWriter.HeaderValue.ENABLED_MODE_BLOCK)
-                        )
-
-                        // Content Security Policy (CSP)
+                        // Disable CSP entirely for dev so Swagger UI works freely
                         .contentSecurityPolicy(csp -> csp
                                 .policyDirectives(
-                                        "default-src 'self'; " +
-                                                "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-                                                "style-src 'self' 'unsafe-inline'; " +
-                                                "img-src 'self' data: https:; " +
-                                                "font-src 'self' data:; " +
-                                                "connect-src 'self' https:; " +
-                                                "frame-ancestors 'none'; " +
-                                                "form-action 'self'; " +
-                                                "base-uri 'self'; " +
-                                                "upgrade-insecure-requests;"
+                                        "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; " +
+                                                "connect-src *;"
                                 )
                         )
-
-                        // Content Type Options (MIME sniffing protection)
-                        .contentTypeOptions(HeadersConfigurer.ContentTypeOptionsConfig::disable)
-
-                        // HSTS (HTTP Strict Transport Security)
                         .httpStrictTransportSecurity(hsts -> hsts
-                                .includeSubDomains(true)
-                                .preload(true)
-                                .maxAgeInSeconds(31536000)
+                                .includeSubDomains(false)
+                                .maxAgeInSeconds(0)
                         )
-
-                        // Cache Control
-                        .cacheControl(HeadersConfigurer.CacheControlConfig::disable)
                 )
 
-                // ==================== AUTHORIZATION ====================
                 .authorizeHttpRequests(auth -> auth
-                        // Public endpoints (بدون احراز هویت)
                         .requestMatchers(
                                 "/api/v1/auth/**",
                                 "/api/v1/users/register",
-                                "/api/v1/users/forgot-password",
-                                "/api/v1/users/reset-password",
                                 "/actuator/health",
                                 "/actuator/info",
                                 "/swagger-ui/**",
@@ -177,8 +116,6 @@ public class SecurityConfig {
                                 "/v3/api-docs/**",
                                 "/v3/api-docs",
                                 "/h2-console/**",
-                                "/h2-console",
-                                "/h2-console/*",
                                 "/",
                                 "/index",
                                 "/login",
@@ -186,35 +123,22 @@ public class SecurityConfig {
                                 "/css/**",
                                 "/js/**",
                                 "/static/**",
-                                "/**/*.css",
-                                "/**/*.js",
-                                "/**/*.html",
                                 "/error",
-                                "/favicon.ico"
+                                "/favicon.ico",
+                                "/webjars/**"
                         ).permitAll()
 
-                        // Admin only
-                        .requestMatchers(
-                                "/api/v1/admin/**",
-                                "/actuator/**"
-                        ).hasRole("ADMIN")
+                        .requestMatchers("/api/v1/admin/**", "/actuator/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/super-admin/**").hasRole("SUPER_ADMIN")
 
-                        // Super Admin only
-                        .requestMatchers(
-                                "/api/v1/super-admin/**"
-                        ).hasRole("SUPER_ADMIN")
-
-                        // Any other request requires authentication
                         .anyRequest().authenticated()
                 )
 
-                // ==================== EXCEPTION HANDLING ====================
                 .exceptionHandling(exception -> exception
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler)
                 )
 
-                // ==================== LOGOUT ====================
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
                         .logoutSuccessHandler((request, response, authentication) -> {
@@ -228,16 +152,11 @@ public class SecurityConfig {
                         .deleteCookies("JSESSIONID")
                 )
 
-                // ==================== AUTHENTICATION ====================
                 .userDetailsService(customUserDetailsService)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
-
-    // =========================================================================
-    // ============================ REQUEST LOGGING ============================
-    // =========================================================================
 
     @Bean
     public org.springframework.web.filter.CommonsRequestLoggingFilter requestLoggingFilter() {
